@@ -16,3 +16,8 @@ def enable_sqlite_foreign_keys(dbapi_connection, _connection_record):
         cursor.close()
 
 SessionLocal = sessionmaker(bind=engine) #`SessionLocal()` 则创建一个会话。后续每个需要访问数据库的请求都会使用自己的会话，在请求结束后关闭它。
+
+
+def get_db():
+    with SessionLocal() as session:
+        yield session
