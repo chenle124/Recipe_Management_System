@@ -1,5 +1,5 @@
 from fastapi import Depends, FastAPI, HTTPException
-from .schemas import RecipeCreate, UserRegister
+from .schemas import RecipeCreate, UserLogin, UserRegister
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -9,7 +9,9 @@ from .database import get_db
 from sqlalchemy.dialects.sqlite import insert
 
 from .models import User
-from .security import hash_password
+from .security import create_access_token, hash_password
+
+from .auth import authenticate_user
 
 app = FastAPI()
 
@@ -42,3 +44,16 @@ def register_user(data: UserRegister, db: Session = Depends(get_db)):
 
     db.commit()
     return {"id": created_user.id, "username": created_user.username}
+
+
+@app.post("/users/login")
+def login_user(data: UserLogin, db: Session = Depends(get_db)):
+    user = authenticate_user(
+        db, data.username, data.password.get_secret_value()
+    )
+
+    if user is None:
+        raise HTTPException(status_code=401, detail="用户名或密码错误")
+
+    token = create_access_token(user.id) #用查到的用户 ID 签发 JWT
+    return {"access_token": token, "token_type": "bearer"} #`token_type: "bearer"表示客户端后续会通过Authorization: Bearer <令牌>` 携带它
