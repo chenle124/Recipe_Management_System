@@ -22,3 +22,13 @@ def create_access_token(user_id: int) -> str:
 
     payload = {"sub": str(user_id), "exp": expires_at} #定义令牌携带的数据。`sub` 是用户 ID，`exp` 是过期时间
     return jwt.encode(payload, secret_key, algorithm="HS256") #用密钥签名并返回令牌字符串
+
+
+def read_access_token_user_id(token: str) -> int:
+    claims = jwt.decode(
+        token,
+        os.environ["JWT_SECRET_KEY"],
+        algorithms=["HS256"],
+        options={"require": ["sub", "exp"]},
+    )
+    return int(claims["sub"])
