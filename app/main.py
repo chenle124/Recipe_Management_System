@@ -11,7 +11,7 @@ from sqlalchemy.dialects.sqlite import insert
 from .models import User
 from .security import create_access_token, hash_password
 
-from .auth import authenticate_user
+from .auth import authenticate_user, get_current_user
 
 app = FastAPI()
 
@@ -57,3 +57,8 @@ def login_user(data: UserLogin, db: Session = Depends(get_db)):
 
     token = create_access_token(user.id) #用查到的用户 ID 签发 JWT
     return {"access_token": token, "token_type": "bearer"} #`token_type: "bearer"表示客户端后续会通过Authorization: Bearer <令牌>` 携带它
+
+
+@app.get("/users/me")
+def read_me(user: User = Depends(get_current_user)):
+    return {"id": user.id, "username": user.username}
