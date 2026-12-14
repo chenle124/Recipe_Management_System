@@ -38,3 +38,33 @@ def test_create_recipe_requires_login(client):
     )
 
     assert response.status_code == 401
+
+
+def test_authenticated_user_can_create_recipe(client, monkeypatch): #`monkeypatch` 也是 pytest 提供的 fixture
+    monkeypatch.setenv("JWT_SECRET_KEY", "a" * 64) #`setenv()` 为这次测试设置一把固定的签名密钥，测试结束后会自动恢复原来的环境变量
+
+    account = {
+        "username": "recipe_test_user",
+        "password": "demo-pass-123",
+    }
+    registration = client.post("/users/register", json=account)
+    assert registration.status_code == 201
+    user_id = registration.json()["id"]
+
+    login = client.post("/users/login", json=account)
+    assert login.status_code == 200
+    token = login.json()["access_token"]
+
+    recipe = {
+        "title": "番茄炒蛋",
+        "ingredients": ["番茄", "鸡蛋"],
+        "steps": ["炒鸡蛋", "加入番茄翻炒"],
+    }
+    response = client.post(
+        "/recipes",
+        json=recipe,
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert response.status_code == 201
+    assert response.json()["creator_id"] == user_id
