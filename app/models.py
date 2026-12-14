@@ -34,3 +34,7 @@ class Recipe(Base):
     creator_id: Mapped[int] = mapped_column(
         ForeignKey("users.id"), nullable=False #`ForeignKey("users.id")` 声明 creator_id 引用用户表的主键，`nullable=False` 表示创建者字段必填
     )
+
+    description: Mapped[str | None] = mapped_column(String, nullable=True)
+    source: Mapped[str | None] = mapped_column(String, nullable=True)
+    url: Mapped[str | None] = mapped_column(String, nullable=True)

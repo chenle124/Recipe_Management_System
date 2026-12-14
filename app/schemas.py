@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field, SecretStr, StringConstraints
+from pydantic import BaseModel, Field, HttpUrl, SecretStr, StringConstraints
 
 from typing import Annotated
 
@@ -8,8 +8,13 @@ class RecipeCreate(BaseModel):
         str,
         StringConstraints(strip_whitespace=True, min_length=1, max_length=100),
     ]
+    
     ingredients: list[str] = Field(min_length=1)
     steps: list[str] = Field(min_length=1)
+
+    description: str | None = Field(default=None, max_length=1000)
+    source: str | None = None
+    url: HttpUrl | None = None
 
 
 class UserRegister(BaseModel):

@@ -75,11 +75,17 @@ def create_recipe(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    url = str(data.url) if data.url is not None else None
+    
     recipe = Recipe(
         title=data.title,
         ingredients=data.ingredients,
         steps=data.steps,
         creator_id=user.id,
+
+        description=data.description,
+        source=data.source,
+        url=url,
     )
     db.add(recipe) #把对象交给会话
     db.flush() #执行插入
@@ -92,4 +98,8 @@ def create_recipe(
         "ingredients": data.ingredients,
         "steps": data.steps,
         "creator_id": user.id,
+
+        "description": data.description,
+        "source": data.source,
+        "url": url,
     }
