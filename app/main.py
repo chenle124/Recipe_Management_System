@@ -162,3 +162,16 @@ def read_recipe(recipe_id: int, db: Session = Depends(get_db)):
             if recipe.updated_at is not None else None
         ),
     }
+
+
+@app.get("/users/me/recipes", response_model=list[RecipeSummary])
+def list_my_recipes(
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    statement = (
+        select(Recipe.id, Recipe.title, Recipe.creator_id)
+        .where(Recipe.creator_id == user.id)
+        .order_by(Recipe.created_at.desc(), Recipe.id.desc())
+    )
+    return db.execute(statement).mappings().all()
