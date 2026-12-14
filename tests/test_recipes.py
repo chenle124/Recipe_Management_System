@@ -174,3 +174,23 @@ def test_recipe_detail_search_and_pagination(client, recipe_auth_headers):
     search = client.get("/recipes", params={"q": "chick"})
     assert search.status_code == 200
     assert [item["id"] for item in search.json()] == [chicken_id]
+
+
+def test_create_recipe_rejects_invalid_url(client, recipe_auth_headers):
+    response = client.post(
+        "/recipes",
+        json={
+            "title": "Invalid URL Demo",
+            "ingredients": ["egg"],
+            "steps": ["cook"],
+            "url": "ftp://example.com/recipe",
+        },
+        headers=recipe_auth_headers,
+    )
+
+    assert response.status_code == 422
+    assert any(
+        error["loc"] == ["body", "url"]
+        for error in response.json()["detail"]
+    )
+    assert client.get("/recipes").json() == []
