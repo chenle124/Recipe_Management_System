@@ -97,3 +97,34 @@ def test_create_recipe_rejects_invalid_token(client, monkeypatch):
     )
 
     assert response.status_code == 401
+
+
+def test_register_rejects_duplicate_username(client):
+    account = {
+        "username": "duplicate_demo",
+        "password": "demo-pass-123",
+    }
+
+    first = client.post("/users/register", json=account)
+    assert first.status_code == 201
+
+    second = client.post("/users/register", json=account)
+    assert second.status_code == 409
+
+
+def test_login_rejects_wrong_password(client, monkeypatch):
+    monkeypatch.setenv("JWT_SECRET_KEY", "a" * 64)
+    account = {
+        "username": "login_test_demo",
+        "password": "demo-pass-123",
+    }
+    registration = client.post("/users/register", json=account)
+    assert registration.status_code == 201
+
+    response = client.post(
+        "/users/login",
+        json={"username": account["username"], "password": "wrong-pass"},
+    )
+
+    assert response.status_code == 401
+    assert "access_token" not in response.json()
