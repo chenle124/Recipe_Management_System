@@ -136,3 +136,29 @@ def list_recipes(
     )
 
     return db.execute(statement).mappings().all()
+
+
+@app.get("/recipes/{recipe_id}", response_model=RecipeRead)
+def read_recipe(recipe_id: int, db: Session = Depends(get_db)):
+    recipe = db.get(Recipe, recipe_id)
+    if recipe is None:
+        raise HTTPException(status_code=404, detail="菜谱不存在")
+
+    return {
+        "id": recipe.id,
+        "title": recipe.title,
+        "ingredients": recipe.ingredients,
+        "steps": recipe.steps,
+        "description": recipe.description,
+        "source": recipe.source,
+        "url": recipe.url,
+        "creator_id": recipe.creator_id,
+        "created_at": (
+            recipe.created_at.replace(tzinfo=timezone.utc)
+            if recipe.created_at is not None else None
+        ),
+        "updated_at": (
+            recipe.updated_at.replace(tzinfo=timezone.utc)
+            if recipe.updated_at is not None else None
+        ),
+    }
