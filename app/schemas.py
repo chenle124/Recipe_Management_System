@@ -35,3 +35,9 @@ class RecipeRead(RecipeCreate):
 
     created_at: datetime | None
     updated_at: datetime | None
+
+
+class RecipeSummary(BaseModel):
+    id: int
+    title: str
+    creator_id: int
