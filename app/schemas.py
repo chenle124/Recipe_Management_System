@@ -1,7 +1,13 @@
-from pydantic import BaseModel, Field, SecretStr
+from pydantic import BaseModel, Field, SecretStr, StringConstraints
+
+from typing import Annotated
+
 
 class RecipeCreate(BaseModel):
-    title: str = Field(min_length=1)
+    title: Annotated[
+        str,
+        StringConstraints(strip_whitespace=True, min_length=1, max_length=100),
+    ]
     ingredients: list[str] = Field(min_length=1)
     steps: list[str] = Field(min_length=1)
 
