@@ -1,5 +1,5 @@
 from fastapi import Depends, FastAPI, HTTPException, Query
-from .schemas import RecipeCreate, UserLogin, UserRegister, RecipeRead, RecipeSummary
+from .schemas import RecipeCreate, UserLogin, UserRegister, RecipeRead, RecipeSummary, RecipeUpdate
 
 from sqlalchemy import text, select
 from sqlalchemy.orm import Session
@@ -143,7 +143,10 @@ def read_recipe(recipe_id: int, db: Session = Depends(get_db)):
     recipe = db.get(Recipe, recipe_id)
     if recipe is None:
         raise HTTPException(status_code=404, detail="菜谱不存在")
+    return recipe_to_response(recipe)
 
+
+def recipe_to_response(recipe: Recipe):
     return {
         "id": recipe.id,
         "title": recipe.title,
@@ -175,3 +178,26 @@ def list_my_recipes(
         .order_by(Recipe.created_at.desc(), Recipe.id.desc())
     )
     return db.execute(statement).mappings().all()
+
+
+@app.patch("/recipes/{recipe_id}", response_model=RecipeRead)
+def update_recipe(
+    recipe_id: int,
+    data: RecipeUpdate,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    recipe = db.get(Recipe, recipe_id)
+    if recipe is None:
+        raise HTTPException(status_code=404, detail="菜谱不存在")
+    if recipe.creator_id != user.id:
+        raise HTTPException(status_code=403, detail="只能修改自己发布的菜谱")
+
+    changes = data.model_dump(exclude_unset=True, mode="json")
+    if changes:
+        for field, value in changes.items():
+            setattr(recipe, field, value)
+        recipe.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
+        db.commit()
+
+    return recipe_to_response(recipe)
