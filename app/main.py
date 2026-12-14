@@ -1,7 +1,7 @@
-from fastapi import Depends, FastAPI, HTTPException
-from .schemas import RecipeCreate, UserLogin, UserRegister, RecipeRead
+from fastapi import Depends, FastAPI, HTTPException, Query
+from .schemas import RecipeCreate, UserLogin, UserRegister, RecipeRead, RecipeSummary
 
-from sqlalchemy import text
+from sqlalchemy import text, select
 from sqlalchemy.orm import Session
 
 from .database import get_db
@@ -112,3 +112,27 @@ def create_recipe(
         "created_at": now,
         "updated_at": now,
     }
+
+
+@app.get("/recipes", response_model=list[RecipeSummary])
+def list_recipes(
+    q: str | None = Query(default=None, max_length=100),
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    db: Session = Depends(get_db),
+):
+    statement = select(Recipe.id, Recipe.title, Recipe.creator_id)
+
+    if q and q.strip():
+        statement = statement.where(
+            Recipe.title.icontains(q.strip(), autoescape=True)
+        )
+
+    statement = (
+        statement
+        .order_by(Recipe.created_at.desc(), Recipe.id.desc())
+        .offset(offset)
+        .limit(limit)
+    )
+
+    return db.execute(statement).mappings().all()
