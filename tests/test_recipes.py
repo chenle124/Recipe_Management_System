@@ -68,3 +68,19 @@ def test_authenticated_user_can_create_recipe(client, monkeypatch): #`monkeypatc
 
     assert response.status_code == 201
     assert response.json()["creator_id"] == user_id
+
+
+def test_create_recipe_rejects_invalid_token(client, monkeypatch):
+    monkeypatch.setenv("JWT_SECRET_KEY", "a" * 64)
+
+    response = client.post(
+        "/recipes",
+        json={
+            "title": "番茄炒蛋",
+            "ingredients": ["番茄", "鸡蛋"],
+            "steps": ["炒鸡蛋", "加入番茄翻炒"],
+        },
+        headers={"Authorization": "Bearer not-a-jwt"},
+    )
+
+    assert response.status_code == 401
