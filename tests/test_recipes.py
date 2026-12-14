@@ -7,6 +7,9 @@ from app.database import get_db
 from app.main import app
 from app.models import Base
 
+from contextlib import closing
+import sqlite3
+
 
 @pytest.fixture #`fixture` 是 pytest 在测试前运行的准备函数
 def client(tmp_path):
@@ -40,7 +43,7 @@ def test_create_recipe_requires_login(client):
     assert response.status_code == 401
 
 
-def test_authenticated_user_can_create_recipe(client, monkeypatch): #`monkeypatch` 也是 pytest 提供的 fixture
+def test_authenticated_user_can_create_recipe(client, monkeypatch, tmp_path): #`monkeypatch` 也是 pytest 提供的 fixture
     monkeypatch.setenv("JWT_SECRET_KEY", "a" * 64) #`setenv()` 为这次测试设置一把固定的签名密钥，测试结束后会自动恢复原来的环境变量
 
     account = {
@@ -68,6 +71,16 @@ def test_authenticated_user_can_create_recipe(client, monkeypatch): #`monkeypatc
 
     assert response.status_code == 201
     assert response.json()["creator_id"] == user_id
+
+    recipe_id = response.json()["id"]
+
+    with closing(sqlite3.connect(tmp_path / "test_recipes.db")) as connection:
+        saved_recipe = connection.execute(
+            "SELECT title, creator_id FROM recipes WHERE id = ?",
+            (recipe_id,),
+        ).fetchone()
+
+    assert saved_recipe == (recipe["title"], user_id)
 
 
 def test_create_recipe_rejects_invalid_token(client, monkeypatch):
