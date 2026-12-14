@@ -1,4 +1,4 @@
-from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query, Response
 from .schemas import RecipeCreate, UserLogin, UserRegister, RecipeRead, RecipeSummary, RecipeUpdate
 
 from sqlalchemy import text, select
@@ -201,3 +201,20 @@ def update_recipe(
         db.commit()
 
     return recipe_to_response(recipe)
+
+
+@app.delete("/recipes/{recipe_id}", status_code=204, response_class=Response)
+def delete_recipe(
+    recipe_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    recipe = db.get(Recipe, recipe_id)
+    if recipe is None:
+        raise HTTPException(status_code=404, detail="菜谱不存在")
+    if recipe.creator_id != user.id:
+        raise HTTPException(status_code=403, detail="只能删除自己发布的菜谱")
+
+    db.delete(recipe)
+    db.commit()
+    return Response(status_code=204)
