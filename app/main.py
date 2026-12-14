@@ -8,7 +8,7 @@ from .database import get_db
 
 from sqlalchemy.dialects.sqlite import insert
 
-from .models import User
+from .models import Recipe, User
 from .security import create_access_token, hash_password
 
 from .auth import authenticate_user, get_current_user
@@ -62,3 +62,29 @@ def login_user(data: UserLogin, db: Session = Depends(get_db)):
 @app.get("/users/me")
 def read_me(user: User = Depends(get_current_user)):
     return {"id": user.id, "username": user.username}
+
+
+@app.post("/recipes", status_code=201)
+def create_recipe(
+    data: RecipeCreate,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    recipe = Recipe(
+        title=data.title,
+        ingredients=data.ingredients,
+        steps=data.steps,
+        creator_id=user.id,
+    )
+    db.add(recipe) #把对象交给会话
+    db.flush() #执行插入
+    recipe_id = recipe.id
+    db.commit()
+
+    return {
+        "id": recipe_id,
+        "title": data.title,
+        "ingredients": data.ingredients,
+        "steps": data.steps,
+        "creator_id": user.id,
+    }
