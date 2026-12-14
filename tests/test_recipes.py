@@ -128,3 +128,21 @@ def test_login_rejects_wrong_password(client, monkeypatch):
 
     assert response.status_code == 401
     assert "access_token" not in response.json()
+
+
+@pytest.fixture
+def recipe_auth_headers(client, monkeypatch):
+    monkeypatch.setenv("JWT_SECRET_KEY", "a" * 64)
+    account = {
+        "username": "recipe_query_demo",
+        "password": "demo-pass-123",
+    }
+
+    registration = client.post("/users/register", json=account)
+    assert registration.status_code == 201
+
+    login = client.post("/users/login", json=account)
+    assert login.status_code == 200
+
+    token = login.json()["access_token"]
+    return {"Authorization": f"Bearer {token}"}
