@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field, HttpUrl, SecretStr, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, field_validator, HttpUrl, SecretStr, StringConstraints
 
 from typing import Annotated
 
@@ -41,3 +41,21 @@ class RecipeSummary(BaseModel):
     id: int
     title: str
     creator_id: int
+
+
+class RecipeUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    title: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)
+    ] | None = None
+    description: str | None = Field(default=None, max_length=1000)
+    source: str | None = None
+    url: HttpUrl | None = None
+
+    @field_validator("title")
+    @classmethod
+    def reject_null_title(cls, value: str | None) -> str:
+        if value is None:
+            raise ValueError("标题不能为 null")
+        return value
