@@ -21,11 +21,6 @@ def health(db: Session = Depends(get_db)):
     return {"status": "ok"}
 
 
-@app.post("/recipes/validate")
-def validate_recipe(recipe: RecipeCreate):
-    return recipe
-
-
 @app.post("/users/register", status_code=201)
 def register_user(data: UserRegister, db: Session = Depends(get_db)):
     statement = (
