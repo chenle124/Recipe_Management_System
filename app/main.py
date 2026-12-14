@@ -13,7 +13,7 @@ from .security import create_access_token, hash_password
 
 from .auth import authenticate_user, get_current_user
 
-from datetime import timezone
+from datetime import datetime, timezone
 
 app = FastAPI()
 
@@ -76,6 +76,9 @@ def create_recipe(
     db: Session = Depends(get_db),
 ):
     url = str(data.url) if data.url is not None else None
+
+    now = datetime.now(timezone.utc)
+    stored_time = now.replace(tzinfo=None)
     
     recipe = Recipe(
         title=data.title,
@@ -86,6 +89,9 @@ def create_recipe(
         description=data.description,
         source=data.source,
         url=url,
+
+        created_at=stored_time,
+        updated_at=stored_time,
     )
     db.add(recipe) #把对象交给会话
     db.flush() #执行插入
@@ -102,4 +108,7 @@ def create_recipe(
         "description": data.description,
         "source": data.source,
         "url": url,
+
+        "created_at": now,
+        "updated_at": now,
     }

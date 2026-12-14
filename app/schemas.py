@@ -2,13 +2,15 @@ from pydantic import BaseModel, Field, HttpUrl, SecretStr, StringConstraints
 
 from typing import Annotated
 
+from datetime import datetime
+
 
 class RecipeCreate(BaseModel):
     title: Annotated[
         str,
         StringConstraints(strip_whitespace=True, min_length=1, max_length=100),
     ]
-    
+
     ingredients: list[str] = Field(min_length=1)
     steps: list[str] = Field(min_length=1)
 
@@ -30,3 +32,6 @@ class UserLogin(BaseModel):
 class RecipeRead(RecipeCreate):
     id: int
     creator_id: int
+
+    created_at: datetime | None
+    updated_at: datetime | None
