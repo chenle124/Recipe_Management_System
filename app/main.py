@@ -1,5 +1,5 @@
 from fastapi import Depends, FastAPI, HTTPException
-from .schemas import RecipeCreate, UserLogin, UserRegister
+from .schemas import RecipeCreate, UserLogin, UserRegister, RecipeRead
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -64,7 +64,7 @@ def read_me(user: User = Depends(get_current_user)):
     return {"id": user.id, "username": user.username}
 
 
-@app.post("/recipes", status_code=201)
+@app.post("/recipes", status_code=201, response_model=RecipeRead)
 def create_recipe(
     data: RecipeCreate,
     user: User = Depends(get_current_user),

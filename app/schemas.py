@@ -14,3 +14,8 @@ class UserRegister(BaseModel):
 class UserLogin(BaseModel):
     username: str = Field(min_length=3, max_length=50)
     password: SecretStr = Field(min_length=8, max_length=128)
+
+
+class RecipeRead(RecipeCreate):
+    id: int
+    creator_id: int
