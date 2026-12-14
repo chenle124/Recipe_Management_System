@@ -1,6 +1,10 @@
 from sqlalchemy import ForeignKey, JSON, String
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
+from datetime import datetime, timezone
+
+from sqlalchemy import DateTime, ForeignKey, JSON, String
+
 
 class Base(DeclarativeBase):
     pass
@@ -12,6 +16,12 @@ class User(Base): #Base 是数据库模型的共同基类
     id: Mapped[int] = mapped_column(primary_key=True) #`id` 唯一标识用户
     username: Mapped[str] = mapped_column(String, unique=True, nullable=False) #`username` 要求唯一
     password_hash: Mapped[str] = mapped_column(String, nullable=False) #`password_hash` 用来保存注册时生成的密码哈希。
+
+    created_at: Mapped[datetime | None] = mapped_column(
+        DateTime,
+        nullable=True,
+        default=lambda: datetime.now(timezone.utc).replace(tzinfo=None),
+    )
 
 
 class Recipe(Base):
