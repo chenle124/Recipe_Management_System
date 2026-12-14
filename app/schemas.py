@@ -7,12 +7,12 @@ class RecipeCreate(BaseModel):
 
 
 class UserRegister(BaseModel):
-    username: str = Field(min_length=3, max_length=50)
+    username: str = Field(min_length=3, max_length=30)
     password: SecretStr = Field(min_length=8, max_length=128)
 
 
 class UserLogin(BaseModel):
-    username: str = Field(min_length=3, max_length=50)
+    username: str = Field(min_length=3, max_length=30)
     password: SecretStr = Field(min_length=8, max_length=128)
 
 
