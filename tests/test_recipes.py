@@ -146,3 +146,31 @@ def recipe_auth_headers(client, monkeypatch):
 
     token = login.json()["access_token"]
     return {"Authorization": f"Bearer {token}"}
+
+
+def test_recipe_detail_search_and_pagination(client, recipe_auth_headers):
+    recipe_ids = []
+    for title in ("Tomato Eggs", "Chicken Soup"):
+        created = client.post(
+            "/recipes",
+            json={"title": title, "ingredients": ["egg"], "steps": ["cook"]},
+            headers=recipe_auth_headers,
+        )
+        assert created.status_code == 201
+        recipe_ids.append(created.json()["id"])
+
+    tomato_id, chicken_id = recipe_ids
+
+    detail = client.get(f"/recipes/{tomato_id}")
+    assert detail.status_code == 200
+    assert detail.json()["title"] == "Tomato Eggs"
+
+    first_page = client.get("/recipes", params={"limit": 1, "offset": 0})
+    second_page = client.get("/recipes", params={"limit": 1, "offset": 1})
+    assert first_page.status_code == second_page.status_code == 200
+    assert [item["id"] for item in first_page.json()] == [chicken_id]
+    assert [item["id"] for item in second_page.json()] == [tomato_id]
+
+    search = client.get("/recipes", params={"q": "chick"})
+    assert search.status_code == 200
+    assert [item["id"] for item in search.json()] == [chicken_id]
