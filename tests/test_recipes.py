@@ -1,11 +1,33 @@
+import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
 
+from app.database import get_db
 from app.main import app
+from app.models import Base
 
 
-def test_create_recipe_requires_login():
-    client = TestClient(app)
+@pytest.fixture #`fixture` 是 pytest 在测试前运行的准备函数
+def client(tmp_path):
+    db_path = tmp_path / "test_recipes.db" #`tmp_path` 是 pytest 为这次测试分配的目录
+    engine = create_engine(f"sqlite:///{db_path.as_posix()}") #指向这个目录里的 test_recipes.db
+    Base.metadata.create_all(engine) #用已有的 User、`Recipe` 模型在里面建表
 
+    def get_test_db():
+        with Session(engine) as session:
+            yield session
+
+    app.dependency_overrides[get_db] = get_test_db #会让 FastAPI 改用 get_test_db()，因此它们拿到的是临时数据库的会话
+    try:
+        with TestClient(app) as test_client:
+            yield test_client #先把准备好的客户端交给测试
+    finally: #移除依赖替换并释放数据库连接
+        app.dependency_overrides.pop(get_db, None)
+        engine.dispose()
+
+
+def test_create_recipe_requires_login(client):
     response = client.post(
         "/recipes",
         json={
