@@ -13,6 +13,8 @@ from .security import create_access_token, hash_password
 
 from .auth import authenticate_user, get_current_user
 
+from datetime import timezone
+
 app = FastAPI()
 
 @app.get("/health")
@@ -56,7 +58,15 @@ def login_user(data: UserLogin, db: Session = Depends(get_db)):
 
 @app.get("/users/me")
 def read_me(user: User = Depends(get_current_user)):
-    return {"id": user.id, "username": user.username}
+    created_at = user.created_at
+    if created_at is not None:
+        created_at = created_at.replace(tzinfo=timezone.utc)
+
+    return {
+        "id": user.id,
+        "username": user.username,
+        "created_at": created_at,
+    }
 
 
 @app.post("/recipes", status_code=201, response_model=RecipeRead)
