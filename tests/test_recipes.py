@@ -194,3 +194,51 @@ def test_create_recipe_rejects_invalid_url(client, recipe_auth_headers):
         for error in response.json()["detail"]
     )
     assert client.get("/recipes").json() == []
+
+
+def test_only_owner_can_update_and_delete_recipe(client, recipe_auth_headers):
+    owner_headers = recipe_auth_headers
+    created = client.post(
+        "/recipes",
+        json={
+            "title": "Owner Recipe",
+            "ingredients": ["egg"],
+            "steps": ["cook"],
+            "source": "Original source",
+        },
+        headers=owner_headers,
+    )
+    assert created.status_code == 201
+    original = created.json()
+    path = f"/recipes/{original['id']}"
+
+    other_account = {
+        "username": "other_recipe_user",
+        "password": "demo-pass-123",
+    }
+    registration = client.post("/users/register", json=other_account)
+    assert registration.status_code == 201
+
+    login = client.post("/users/login", json=other_account)
+    assert login.status_code == 200
+    other_token = login.json()["access_token"]
+    other_headers = {"Authorization": f"Bearer {other_token}"}
+
+    patch = {"source": "Updated source"}
+    assert client.patch(path, json=patch, headers=other_headers).status_code == 403
+    assert client.delete(path, headers=other_headers).status_code == 403
+
+    unchanged = client.get(path)
+    assert unchanged.status_code == 200
+    assert unchanged.json()["source"] == "Original source"
+
+    updated = client.patch(path, json=patch, headers=owner_headers)
+    assert updated.status_code == 200
+    assert updated.json()["source"] == "Updated source"
+    assert updated.json()["title"] == original["title"]
+    assert updated.json()["created_at"] == original["created_at"]
+
+    deleted = client.delete(path, headers=owner_headers)
+    assert deleted.status_code == 204
+    assert deleted.content == b""
+    assert client.get(path).status_code == 404
